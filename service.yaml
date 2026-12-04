@@ -1,0 +1,38 @@
+# service.yaml —— chrome-driverless ConnectorOps 的安装清单（connector-install 的消费面）
+#
+# 定位：本仓是「工具」型 ConnectorOps（不是业务 system）。安装器读本文件完成三件事：
+#   ① 依赖闸：spec.requires 逐条探活（cli=which/--version；connectOps=声明在册）；
+#   ② 装依赖：cli 缺 → 平台安装命令；本仓自带的 Go CLI → go build 到 spec.install.binary；
+#   ③ 起运行时：docker 容器常驻（restart=unless-stopped），只绑 127.0.0.1（不出公网）；
+#   ④ 注册声明：把 spec.objects 里的 YAML 经 cored Apply 落库（fieldManager=task:<taskId>）。
+#
+# 词形刻意保持可机读、零脚本：安装器不认识本仓私有语义也能照清单执行。
+apiVersion: core/v1
+kind: ConnectorService
+metadata:
+  name: chrome-driverless
+  displayName: 无头浏览器截图/渲染通道（chrome-driverless）
+  revision: 1
+  domains: [dev]
+spec:
+  connector: chrome-driverless-ops        # 声明的 ConnectorOps 对象名（=TypeName）
+  repo: github.com/friddle/chrome-driverless
+  ops: [screenshot, probe]
+  requires:
+    - {type: cli, name: docker.io, version: ">=24", scope: host}
+  build:
+    package: ./cmd/chrome-driverless-ops
+    binary: chrome-driverless-ops
+    installTo: ~/bin/chrome-driverless-ops
+  runtime:
+    kind: docker
+    image: ghcr.io/friddle/chrome-driverless:latest
+    container: chrome-driverless
+    restart: unless-stopped
+    ports: ["127.0.0.1:9223:9223"]      # 只绑本机回环（安全边界，不随部署漂移）
+    volumes: ["chrome-driverless-data:/app/data"]
+    env: []
+    health: {url: "http://127.0.0.1:9223/health", timeoutSec: 5}
+  objects:
+    - objects/workservice-chrome-driverless.yaml
+    - objects/connectorops-chrome-driverless-ops.yaml

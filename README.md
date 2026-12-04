@@ -137,3 +137,35 @@ One profile supports operating multiple tabs at the same time. Convention:
 ## Disclaimer
 
 For personal learning and self-hosted automation only. Respect the terms of service of the websites you visit.
+
+## ConnectorOps for core-system (`chrome-driverless-ops`)
+
+This repo is also a **tool-type ConnectorOps** (`objects/`, `connectops/`, `cmd/chrome-driverless-ops/`):
+
+| op | input | output |
+|---|---|---|
+| `screenshot` | `{url, fullPage?, waitMs?, tab?, timeoutMs?, name?}` | `{path, bytes, sha256, url, fullPage, at}` — png written under `~/.dsh/storage/chrome-driverless` (override `outputDir`) |
+| `probe` | `{}` | `{ok:true}` only when HTTP `/health` is 200 **and** `docker` exists, `docker info` works, and the image/container are present |
+
+Execution channel is `dispatch: cli` — core calls `<binary> <op> --payload-file -` with the
+`{op,payload}` envelope; build the binary with:
+
+```bash
+go build -o ~/bin/chrome-driverless-ops ./cmd/chrome-driverless-ops
+```
+
+`service.yaml` is the install manifest consumed by core's `connector-install`:
+clone → `go build` → `docker run` (restart=unless-stopped, **127.0.0.1:9223 only**) → apply
+`objects/*.yaml` through cored. The dependency (`docker.io`) is declared in
+`objects/connectorops-chrome-driverless-ops.yaml` as `requires: {type: cli, ...}`, so core
+rejects the apply before a workflow reaches a node when docker is missing.
+
+Example workflow node:
+
+```yaml
+- {name: shot, phase: Verifying, unit: connectops, connector: chrome-driverless-ops, op: screenshot,
+   dispatch: cli,
+   params: {binary: /home/you/bin/chrome-driverless-ops, url: "http://127.0.0.1:3000/", fullPage: true, waitMs: 800}}
+```
+
+> The container binds loopback only; the HTTP service itself has no auth (same warning as above).

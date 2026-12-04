@@ -1,0 +1,36 @@
+# WorkService chrome-driverless —— 截图/渲染工具的六面体描述（定义与实现代码同仓）。
+apiVersion: core/v1
+kind: WorkService
+metadata:
+  name: chrome-driverless
+  scope: global
+  labels: {category: tool}
+spec:
+  category: tool
+  connector:
+    types: [browser, render]
+    mode: cli
+    impl: {kind: source, ref: ref/chrome-driverless-repo}
+    download: "git://github.com/friddle/chrome-driverless"
+    scheme:
+      ops: [screenshot, probe]
+      params: {url, fullPage, waitMs, tab, timeoutMs, name}
+    usage: "workflow / agent / chat 的无头浏览器截图与页面渲染通道；容器由 connector-install 按 service.yaml 常驻，端口只绑 127.0.0.1:9223。"
+    llmPrompt: "你可以用 chrome-driverless 的 screenshot 工具把网页渲染成 png（支持 fullPage/waitMs）；结果落在 storage 并返回文件引用。"
+    nameResolution: "无前缀=默认org | 带前缀=github.com/<org>/<name>"
+  observation:
+    metrics:
+      - {name: screenshot_fail_last, query: "screenshot | failures", thresholds: [{op: gt, limit: 0}]}
+    logs: {ref: ref/chrome-driverless-log}
+  data:
+    entities:
+      - {name: screenshot, store: ref/chrome-driverless-storage, access: via-connector}
+  flows:
+    - {name: render-shot-flow, stages: [navigate, screenshot, store]}
+  runtime:
+    probes: [{httpGet: "http://127.0.0.1:9223/health", period: 1m}]
+  tools:
+    - {op: screenshot, params: {url, fullPage, waitMs, tab, timeoutMs, name}, idempotent: false, rollback: {policy: never, type: code, description: "截图是只读观测，不改变外部状态；重复调用覆盖同名 png 由内容摘要命名规避"}, cleanup: probe}
+    - {op: probe, params: {}, idempotent: true, rollback: {policy: never, type: code, description: "只读探活，无需回滚"}}
+status:
+  conditions: [Reachable]

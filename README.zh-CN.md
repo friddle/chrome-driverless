@@ -139,3 +139,23 @@ docker run -d -p 9223:9223 -v chrome-data:/app/data \
 ## 声明
 
 仅用于个人学习 / 自用自动化。请遵守各网站的服务条款。
+
+## core-system 的 ConnectorOps（`chrome-driverless-ops`）
+
+本仓同时是**工具型 ConnectorOps**（`objects/` 声明、`connectops/` 实现、`cmd/chrome-driverless-ops/` CLI 信封）：
+
+| op | 入参 | 回执 |
+|---|---|---|
+| `screenshot` | `{url, fullPage?, waitMs?, tab?, timeoutMs?, name?}` | `{path, bytes, sha256, url, fullPage, at}`——png 落 `~/.dsh/storage/chrome-driverless`（`outputDir` 可覆写） |
+| `probe` | `{}` | 只有 HTTP `/health`=200、`docker` 存在、`docker info` 可用、镜像/容器在册才返回 `{ok:true}` |
+
+通道=`dispatch: cli`：core 以 `<binary> <op> --payload-file -` 调本仓二进制；构建：
+
+```bash
+go build -o ~/bin/chrome-driverless-ops ./cmd/chrome-driverless-ops
+```
+
+`service.yaml` 是 core `connector-install` 的安装清单：clone → `go build` → `docker run`
+（restart=unless-stopped，**只绑 127.0.0.1:9223**）→ 经 cored apply `objects/*.yaml`。
+依赖 `docker.io` 在 `objects/connectorops-chrome-driverless-ops.yaml` 的 `requires` 里声明——
+宿主没有 docker 时，core 在 apply 阶段就拒绝，不会等 workflow 跑到节点才炸。
