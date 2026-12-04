@@ -1,0 +1,25 @@
+# ConnectorOps chrome-driverless-ops —— 截图/渲染工具的挂载面（dispatch=cli）。
+#
+# 为什么 dispatch=cli：本仓是独立部署仓，不随 cored 编译；cored 经 CLI 通道
+# <binary> <op> --payload-file - 调用 cmd/chrome-driverless-ops（Go 信封二进制）。
+# binary 路径由 workflow 节点 params 或安装器写入 ~/bin/chrome-driverless-ops。
+apiVersion: core/v1
+kind: ConnectorOps
+metadata:
+  name: chrome-driverless-ops
+  scope: global
+spec:
+  workservice: chrome-driverless
+  workflow: default-task
+  mode: cli
+  trustLevel: trusted
+  repo: github.com/friddle/chrome-driverless   # require connectOps 的来源锚（安装器 clone 用）
+  ops: [screenshot, probe]
+  config:
+    baseUrl: http://127.0.0.1:9223
+    outputDir: ~/.dsh/storage/chrome-driverless
+    image: ghcr.io/friddle/chrome-driverless:latest
+    container: chrome-driverless
+    timeoutSec: 60
+  requires:
+    - {type: cli, name: docker.io, version: ">=24", scope: host}

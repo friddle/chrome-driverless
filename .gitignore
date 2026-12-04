@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 scripts/node_modules/
 scripts/auth.json
+/chrome-driverless-ops
+/bin/
