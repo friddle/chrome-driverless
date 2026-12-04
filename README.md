@@ -165,7 +165,7 @@ Example workflow node:
 ```yaml
 - {name: shot, phase: Verifying, unit: connectops, connector: chrome-driverless-ops, op: screenshot,
    dispatch: cli,
-   params: {binary: /home/you/bin/chrome-driverless-ops, url: "http://127.0.0.1:3000/", fullPage: true, waitMs: 800}}
+   params: {binary: "~/bin/chrome-driverless-ops", url: "http://127.0.0.1:3000/", fullPage: true, waitMs: 800}}
 ```
 
 > The container binds loopback only; the HTTP service itself has no auth (same warning as above).
